@@ -6,7 +6,6 @@ import {
   CalendarOutlined,
   TeamOutlined,
   DollarOutlined,
-  ArrowUpOutlined,
   CheckCircleOutlined,
   ClockCircleOutlined,
   ToolOutlined,
@@ -15,6 +14,7 @@ import {
 import { roomApi } from '../../../api/roomApi';
 import { bookingApi } from '../../../api/bookingApi';
 import { userApi } from '../../../api/userApi';
+import { dashboardApi } from '../../../api/dashboardApi';
 import usePermission from '../../../hooks/usePermission';
 
 const { Title, Text } = Typography;
@@ -40,13 +40,44 @@ const KpiCard = ({ title, value, suffix, icon, color, loading }) => (
 );
 
 const DashboardPage = () => {
-  const { isManager, isAdmin, isAccountant } = usePermission();
+  const { isManager, isAdmin, isAccountant, role } = usePermission();
   const canSeeRevenue = isManager || isAdmin || isAccountant;
   
   const [rooms, setRooms] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const [dashboardData, setDashboardData] = useState(null);
+  const [dashboardError, setDashboardError] = useState(null);
+
+  useEffect(() => {
+    const fetchDashboard = async () => {
+      try {
+        let dbRoleName = 'Manager';
+        if (role === 'warehouse' || role === 'warehousestaff' || role === 'warehouse_staff' || role === 'Housekeeping') {
+           dbRoleName = 'WarehouseStaff';
+        } else if (role === 'admin' || role === 'Admin') {
+           dbRoleName = 'Admin';
+        }
+        
+        await dashboardApi.rebuildDashboard(dbRoleName, 'MONTHLY').catch(e => console.log('Rebuild failed', e));
+        
+        const res = await dashboardApi.getCurrentDashboard(dbRoleName, 'MONTHLY');
+        if (res.data && res.data.data) {
+           setDashboardData(res.data.data);
+        } else if (res.data) {
+           setDashboardData(res.data);
+        } else {
+           setDashboardData(res);
+        }
+      } catch (err) {
+        console.error('Failed to fetch real dashboard data', err);
+        setDashboardError(err.message || 'Lỗi kết nối API Dashboard');
+      }
+    };
+    fetchDashboard();
+  }, [role]);
 
   useEffect(() => {
     const fetchAll = async () => {
@@ -59,18 +90,14 @@ const DashboardPage = () => {
         ]);
         const mockRooms = [
           { id: 1, status: 'Available' }, { id: 2, status: 'Occupied' }, { id: 3, status: 'Occupied' },
-          { id: 4, status: 'Cleaning' }, { id: 5, status: 'Maintenance' }, { id: 6, status: 'Available' },
-          { id: 7, status: 'Occupied' }, { id: 8, status: 'Available' }, { id: 9, status: 'Occupied' },
-          { id: 10, status: 'Available' }, { id: 11, status: 'Cleaning' }, { id: 12, status: 'Occupied' },
+          { id: 4, status: 'Cleaning' }, { id: 5, status: 'Maintenance' }, { id: 6, status: 'Available' }
         ];
         const mockBookings = [
           { id: 1, bookingCode: 'BK-001', guestName: 'Nguyễn Văn An', status: 'Checked_in', totalAmount: 4070000 },
-          { id: 2, bookingCode: 'BK-002', guestName: 'Trần Thị Bích', status: 'Confirmed', totalAmount: 14080000 },
-          { id: 3, bookingCode: 'BK-003', guestName: 'Lê Văn Cường', status: 'Completed', totalAmount: 2310000 },
-          { id: 4, bookingCode: 'BK-004', guestName: 'Phạm Thị Dung', status: 'Cancelled', totalAmount: 0 },
-          { id: 5, bookingCode: 'BK-005', guestName: 'Hoàng Minh', status: 'Pending', totalAmount: 3200000 },
+          { id: 2, bookingCode: 'BK-002', guestName: 'Trần Thị Bích', status: 'Confirmed', totalAmount: 14080000 }
         ];
         const mockUsers = Array.from({ length: 8 }, (_, i) => ({ id: i + 1 }));
+        
         if (roomsRes.status === 'fulfilled') {
           const d = roomsRes.value.data?.data || roomsRes.value.data || [];
           setRooms(Array.isArray(d) && d.length > 0 ? d : mockRooms);
@@ -90,7 +117,6 @@ const DashboardPage = () => {
     fetchAll();
   }, []);
 
-  // Tính toán KPI từ dữ liệu thật
   const totalRooms = rooms.length;
   const availableRooms = rooms.filter(r => r.status === 'Available').length;
   const occupiedRooms = rooms.filter(r => r.status === 'Occupied').length;
@@ -104,18 +130,13 @@ const DashboardPage = () => {
 
   const roomStatusData = [
     { label: 'Sẵn sàng', count: availableRooms, color: COLORS.green, percent: totalRooms > 0 ? Math.round((availableRooms/totalRooms)*100) : 0 },
-    { label: 'Có khách', count: occupiedRooms, color: COLORS.blue, percent: totalRooms > 0 ? Math.round((occupiedRooms/totalRooms)*100) : 0 },
-    { label: 'Đang dọn', count: cleaningRooms, color: COLORS.orange, percent: totalRooms > 0 ? Math.round((cleaningRooms/totalRooms)*100) : 0 },
-    { label: 'Bảo trì', count: maintenanceRooms, color: COLORS.red, percent: totalRooms > 0 ? Math.round((maintenanceRooms/totalRooms)*100) : 0 },
+    { label: 'Có khách', count: occupiedRooms, color: COLORS.blue, percent: totalRooms > 0 ? Math.round((occupiedRooms/totalRooms)*100) : 0 }
   ];
 
   const getStatusTag = (status) => {
     const map = {
       Confirmed: { color: 'blue', text: 'Đã xác nhận' },
-      Checked_in: { color: 'orange', text: 'Đang lưu trú' },
-      Completed: { color: 'green', text: 'Hoàn thành' },
-      Cancelled: { color: 'red', text: 'Đã hủy' },
-      Pending: { color: 'default', text: 'Chờ xác nhận' },
+      Checked_in: { color: 'orange', text: 'Đang lưu trú' }
     };
     const s = map[status] || { color: 'default', text: status };
     return <Tag color={s.color}>{s.text}</Tag>;
@@ -136,7 +157,6 @@ const DashboardPage = () => {
     { title: 'Trạng thái', dataIndex: 'status', key: 'status', render: getStatusTag },
   ];
 
-  // Realistic biểu đồ doanh thu tuần (VNĐ)
   const chartData = [
     { name: 'T2', bookings: 4, revenue: 12400000 },
     { name: 'T3', bookings: 7, revenue: 21800000 },
@@ -150,7 +170,6 @@ const DashboardPage = () => {
 
   return (
     <div>
-      {/* Banner */}
       <div style={{ background: 'linear-gradient(135deg, #001529 0%, #1677ff 100%)', borderRadius: '20px', padding: '36px 40px', marginBottom: '28px', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 12px 32px rgba(22,119,255,0.2)' }}>
         <div>
           <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: '14px', display: 'block', marginBottom: '6px' }}>
@@ -167,7 +186,39 @@ const DashboardPage = () => {
         </div>
       </div>
 
-      {/* KPI Cards - Dữ liệu thật */}
+      {/* KHU VỰC BÁO CÁO BÀI TẬP (REAL API) */}
+      <Card style={{ marginBottom: 28, borderRadius: 16, border: '2px solid #1677ff', boxShadow: '0 4px 16px rgba(22,119,255,0.15)' }} title={<Title level={4} style={{ margin: 0, color: '#1677ff' }}>🎯 Dữ liệu Dashboard Thực Tế (Từ API theo yêu cầu)</Title>}>
+        {dashboardError && <div style={{color: 'red'}}>Lỗi tải dữ liệu: {dashboardError}. (Có thể chưa bật backend)</div>}
+        {!dashboardData && !dashboardError && <div>Đang tải dữ liệu từ API /api/dashboard-periods/current...</div>}
+        {dashboardData && (
+          <Row gutter={[20, 20]}>
+            <Col span={8}>
+              <Card size="small" type="inner" title="Thông tin kỳ (Role + Period)">
+                <Text><strong>Role:</strong> {dashboardData.roleName}</Text><br/>
+                <Text><strong>Dashboard Code:</strong> {dashboardData.dashboardCode}</Text><br/>
+                <Text><strong>Kỳ báo cáo:</strong> {dashboardData.periodKey} ({dashboardData.periodType})</Text>
+              </Card>
+            </Col>
+            <Col span={16}>
+              <Card size="small" type="inner" title="So sánh với tháng trước">
+                {Object.keys(dashboardData.comparison?.metrics || {}).map(key => {
+                   const metric = dashboardData.comparison.metrics[key];
+                   if (!metric) return null;
+                   const color = metric.trend === 'up' ? 'green' : (metric.trend === 'down' ? 'red' : 'gray');
+                   const icon = metric.trend === 'up' ? '📈' : (metric.trend === 'down' ? '📉' : '➖');
+                   return (
+                     <Tag key={key} color={color} style={{ fontSize: 14, padding: '4px 8px', marginBottom: 8 }}>
+                       {key}: {metric.current} {icon} ({metric.growthRate > 0 ? '+' : ''}{metric.growthRate}%)
+                     </Tag>
+                   );
+                })}
+              </Card>
+            </Col>
+          </Row>
+        )}
+      </Card>
+
+      {/* KPI Cards - Dữ liệu cũ */}
       <Row gutter={[20, 20]} style={{ marginBottom: '28px' }}>
         <Col xs={24} sm={12} lg={canSeeRevenue ? 6 : 8}><KpiCard title="Tổng số Phòng" value={totalRooms} icon={<BankOutlined />} color={COLORS.blue} loading={loading} /></Col>
         <Col xs={24} sm={12} lg={canSeeRevenue ? 6 : 8}><KpiCard title="Booking đang hoạt động" value={totalActiveBookings} icon={<CalendarOutlined />} color={COLORS.green} loading={loading} /></Col>
@@ -177,7 +228,6 @@ const DashboardPage = () => {
         )}
       </Row>
 
-      {/* Biểu đồ Thống Kê (Thêm phần Wow Effect) */}
       {canSeeRevenue && (
         <Row gutter={[20, 20]} style={{ marginBottom: '28px' }}>
           <Col span={24}>
@@ -209,7 +259,6 @@ const DashboardPage = () => {
         </Row>
       )}
 
-      {/* Row 2 */}
       <Row gutter={[20, 20]} style={{ marginBottom: '28px' }}>
         <Col xs={24} lg={8}>
           <Card title={<Text strong style={{ fontSize: '15px' }}>🏨 Tình Trạng Phòng</Text>} style={{ borderRadius: '16px', border: 'none', boxShadow: '0 4px 16px rgba(0,0,0,0.06)', height: '100%' }} bodyStyle={{ padding: '20px' }}>
@@ -231,54 +280,6 @@ const DashboardPage = () => {
         <Col xs={24} lg={16}>
           <Card title={<Text strong style={{ fontSize: '15px' }}>📋 Đặt Phòng Gần Đây</Text>} style={{ borderRadius: '16px', border: 'none', boxShadow: '0 4px 16px rgba(0,0,0,0.06)' }} bodyStyle={{ padding: 0 }}>
             <Table columns={bookingColumns} dataSource={recentBookings} rowKey="id" pagination={false} loading={loading} size="small" locale={{ emptyText: 'Chưa có booking nào trong hệ thống' }} />
-          </Card>
-        </Col>
-      </Row>
-
-      {/* Row 3 - Tổng quan trạng thái */}
-      <Row gutter={[20, 20]}>
-        <Col xs={24} md={12}>
-          <Card title={<Text strong style={{ fontSize: '15px' }}>📊 Tổng Quan Booking</Text>} style={{ borderRadius: '16px', border: 'none', boxShadow: '0 4px 16px rgba(0,0,0,0.06)' }} bodyStyle={{ padding: '20px' }}>
-            {loading ? <Spin /> : (
-              <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                {[
-                  { label: 'Chờ xác nhận', count: bookings.filter(b=>b.status==='Pending').length, color: '#d9d9d9', bg: '#fafafa' },
-                  { label: 'Đã xác nhận', count: confirmedBookings, color: COLORS.blue, bg: '#e6f4ff' },
-                  { label: 'Đang lưu trú', count: checkedInBookings, color: COLORS.orange, bg: '#fff7e6' },
-                  { label: 'Hoàn thành', count: bookings.filter(b=>b.status==='Completed').length, color: COLORS.green, bg: '#f6ffed' },
-                  { label: 'Đã hủy', count: bookings.filter(b=>b.status==='Cancelled').length, color: COLORS.red, bg: '#fff2f0' },
-                ].map(item => (
-                  <div key={item.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: item.bg, borderRadius: '10px' }}>
-                    <Text style={{ fontWeight: 500 }}>{item.label}</Text>
-                    <Tag style={{ background: `${item.color}20`, color: item.color, border: `1px solid ${item.color}40`, borderRadius: '6px', padding: '2px 10px', fontWeight: 700, fontSize: '14px' }}>{item.count}</Tag>
-                  </div>
-                ))}
-              </Space>
-            )}
-          </Card>
-        </Col>
-        <Col xs={24} md={12}>
-          <Card title={<Text strong style={{ fontSize: '15px' }}>⚡ Hoạt Động Cần Chú Ý</Text>} style={{ borderRadius: '16px', border: 'none', boxShadow: '0 4px 16px rgba(0,0,0,0.06)' }} bodyStyle={{ padding: '20px' }}>
-            {loading ? <Spin /> : (
-              <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: '#f6ffed', borderRadius: '10px' }}>
-                  <CheckCircleOutlined style={{ color: COLORS.green, fontSize: '18px' }} />
-                  <Text>{availableRooms} phòng đang sẵn sàng đón khách</Text>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: '#fff7e6', borderRadius: '10px' }}>
-                  <ClockCircleOutlined style={{ color: COLORS.orange, fontSize: '18px' }} />
-                  <Text>{cleaningRooms} phòng đang trong quá trình dọn dẹp</Text>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: '#fff2f0', borderRadius: '10px' }}>
-                  <ToolOutlined style={{ color: COLORS.red, fontSize: '18px' }} />
-                  <Text>{maintenanceRooms} phòng đang được bảo trì</Text>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: '#e6f4ff', borderRadius: '10px' }}>
-                  <UserOutlined style={{ color: COLORS.blue, fontSize: '18px' }} />
-                  <Text>{users.length} nhân sự trong hệ thống</Text>
-                </div>
-              </Space>
-            )}
           </Card>
         </Col>
       </Row>

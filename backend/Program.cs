@@ -24,6 +24,9 @@ builder.Services.AddControllers(options =>
 builder.Services.AddDbContext<HotelDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+// Đăng ký Services
+builder.Services.AddScoped<HotelManagementApi.Services.IRoleDashboardPeriodService, HotelManagementApi.Services.RoleDashboardPeriodService>();
+
 // ================= CẤU HÌNH JWT AUTHENTICATION =================
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -77,6 +80,9 @@ builder.Services.AddSwaggerGen(c =>
             new string[] {}
         }
     });
+
+    // Fix conflict schema names
+    c.CustomSchemaIds(type => type.FullName);
 });
 
 var app = builder.Build();
