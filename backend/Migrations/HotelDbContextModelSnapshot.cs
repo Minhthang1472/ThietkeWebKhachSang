@@ -44,7 +44,7 @@ namespace HotelManagementApi.Migrations
                     b.HasKey("Id")
                         .HasName("PK__Amenitie__3213E83FBD2AAAAE");
 
-                    b.ToTable("Amenities", (string)null);
+                    b.ToTable("Amenities");
                 });
 
             modelBuilder.Entity("HotelManagementApi.Models.Article", b =>
@@ -99,7 +99,7 @@ namespace HotelManagementApi.Migrations
                         .IsUnique()
                         .HasFilter("[slug] IS NOT NULL");
 
-                    b.ToTable("Articles", (string)null);
+                    b.ToTable("Articles");
                 });
 
             modelBuilder.Entity("HotelManagementApi.Models.ArticleCategory", b =>
@@ -132,6 +132,11 @@ namespace HotelManagementApi.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Category")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("category");
+
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("description");
@@ -139,6 +144,14 @@ namespace HotelManagementApi.Migrations
                     b.Property<decimal?>("DistanceKm")
                         .HasColumnType("decimal(5, 2)")
                         .HasColumnName("distance_km");
+
+                    b.Property<decimal?>("Latitude")
+                        .HasColumnType("decimal(9, 6)")
+                        .HasColumnName("latitude");
+
+                    b.Property<decimal?>("Longitude")
+                        .HasColumnType("decimal(9, 6)")
+                        .HasColumnName("longitude");
 
                     b.Property<string>("MapEmbedLink")
                         .HasColumnType("nvarchar(max)")
@@ -153,7 +166,7 @@ namespace HotelManagementApi.Migrations
                     b.HasKey("Id")
                         .HasName("PK__Attracti__3213E83FC7416AF1");
 
-                    b.ToTable("Attractions", (string)null);
+                    b.ToTable("Attractions");
                 });
 
             modelBuilder.Entity("HotelManagementApi.Models.AuditLog", b =>
@@ -265,7 +278,7 @@ namespace HotelManagementApi.Migrations
                     b.HasIndex(new[] { "BookingCode" }, "UQ__Bookings__FF29040FF71AC35D")
                         .IsUnique();
 
-                    b.ToTable("Bookings", (string)null);
+                    b.ToTable("Bookings");
                 });
 
             modelBuilder.Entity("HotelManagementApi.Models.BookingDetail", b =>
@@ -383,7 +396,7 @@ namespace HotelManagementApi.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Equipments", (string)null);
+                    b.ToTable("Equipments");
                 });
 
             modelBuilder.Entity("HotelManagementApi.Models.Invoice", b =>
@@ -441,7 +454,7 @@ namespace HotelManagementApi.Migrations
 
                     b.HasIndex("BookingId");
 
-                    b.ToTable("Invoices", (string)null);
+                    b.ToTable("Invoices");
                 });
 
             modelBuilder.Entity("HotelManagementApi.Models.LossAndDamage", b =>
@@ -519,7 +532,7 @@ namespace HotelManagementApi.Migrations
                     b.HasKey("Id")
                         .HasName("PK__Membersh__3213E83F173B8B61");
 
-                    b.ToTable("Memberships", (string)null);
+                    b.ToTable("Memberships");
                 });
 
             modelBuilder.Entity("HotelManagementApi.Models.Notification", b =>
@@ -687,7 +700,7 @@ namespace HotelManagementApi.Migrations
 
                     b.HasIndex("InvoiceId");
 
-                    b.ToTable("Payments", (string)null);
+                    b.ToTable("Payments");
                 });
 
             modelBuilder.Entity("HotelManagementApi.Models.Permission", b =>
@@ -708,7 +721,7 @@ namespace HotelManagementApi.Migrations
                     b.HasKey("Id")
                         .HasName("PK__Permissi__3213E83F8B67CE9B");
 
-                    b.ToTable("Permissions", (string)null);
+                    b.ToTable("Permissions");
                 });
 
             modelBuilder.Entity("HotelManagementApi.Models.Review", b =>
@@ -730,6 +743,12 @@ namespace HotelManagementApi.Migrations
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("(getdate())");
 
+                    b.Property<bool>("IsApproved")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_approved");
+
                     b.Property<int?>("Rating")
                         .HasColumnType("int")
                         .HasColumnName("rating");
@@ -749,7 +768,7 @@ namespace HotelManagementApi.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Reviews", (string)null);
+                    b.ToTable("Reviews");
                 });
 
             modelBuilder.Entity("HotelManagementApi.Models.Role", b =>
@@ -774,7 +793,120 @@ namespace HotelManagementApi.Migrations
                     b.HasKey("Id")
                         .HasName("PK__Roles__3213E83F6EA2DBE0");
 
-                    b.ToTable("Roles", (string)null);
+                    b.ToTable("Roles");
+                });
+
+            modelBuilder.Entity("HotelManagementApi.Models.RoleDashboardPeriodState", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("closed_at");
+
+                    b.Property<string>("ComparisonJson")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("comparison_json");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DashboardCode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("dashboard_code");
+
+                    b.Property<string>("DashboardJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("dashboard_json");
+
+                    b.Property<string>("DashboardTitle")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("dashboard_title");
+
+                    b.Property<bool>("IsCurrent")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_current");
+
+                    b.Property<int?>("LastEventRefId")
+                        .HasColumnType("int")
+                        .HasColumnName("last_event_ref_id");
+
+                    b.Property<string>("LastEventSource")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("last_event_source");
+
+                    b.Property<string>("LastEventType")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("last_event_type");
+
+                    b.Property<DateTime>("PeriodEnd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("period_end");
+
+                    b.Property<string>("PeriodKey")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("period_key");
+
+                    b.Property<DateTime>("PeriodStart")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("period_start");
+
+                    b.Property<string>("PeriodType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("period_type");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int")
+                        .HasColumnName("role_id");
+
+                    b.Property<string>("RoleName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("role_name");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("updated_by");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.ToTable("Role_Dashboard_Period_States");
                 });
 
             modelBuilder.Entity("HotelManagementApi.Models.Room", b =>
@@ -812,7 +944,7 @@ namespace HotelManagementApi.Migrations
 
                     b.HasIndex("RoomTypeId");
 
-                    b.ToTable("Rooms", (string)null);
+                    b.ToTable("Rooms");
                 });
 
             modelBuilder.Entity("HotelManagementApi.Models.RoomImage", b =>
@@ -968,7 +1100,7 @@ namespace HotelManagementApi.Migrations
 
                     b.HasIndex("CategoryId");
 
-                    b.ToTable("Services", (string)null);
+                    b.ToTable("Services");
                 });
 
             modelBuilder.Entity("HotelManagementApi.Models.ServiceCategory", b =>
@@ -1050,7 +1182,7 @@ namespace HotelManagementApi.Migrations
                     b.HasIndex(new[] { "Email" }, "UQ__Users__AB6E6164DB0B057E")
                         .IsUnique();
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("HotelManagementApi.Models.Voucher", b =>
@@ -1105,7 +1237,7 @@ namespace HotelManagementApi.Migrations
                     b.HasIndex(new[] { "Code" }, "UQ__Vouchers__357D4CF97FB14D96")
                         .IsUnique();
 
-                    b.ToTable("Vouchers", (string)null);
+                    b.ToTable("Vouchers");
                 });
 
             modelBuilder.Entity("RolePermission", b =>
@@ -1301,6 +1433,23 @@ namespace HotelManagementApi.Migrations
                     b.Navigation("RoomType");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("HotelManagementApi.Models.RoleDashboardPeriodState", b =>
+                {
+                    b.HasOne("HotelManagementApi.Models.Role", "Role")
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HotelManagementApi.Models.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy");
+
+                    b.Navigation("Role");
+
+                    b.Navigation("UpdatedByUser");
                 });
 
             modelBuilder.Entity("HotelManagementApi.Models.Room", b =>

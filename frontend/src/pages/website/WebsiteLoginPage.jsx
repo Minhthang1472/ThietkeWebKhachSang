@@ -76,10 +76,11 @@ export default function WebsiteLoginPage() {
       );
       setAuth(token, { id: realId, name: realName, role: realRole, email: realEmail });
       message.success('Đăng nhập thành công! Chào mừng trở lại.');
-      if (realRole !== 'Guest' && realRole !== 'guest') {
-        navigate('/admin/dashboard');
-      } else {
+      const roleLower = realRole.toLowerCase();
+      if (roleLower === 'khach hang' || roleLower === 'khách hàng' || roleLower === 'customer' || roleLower === 'guest') {
         navigate('/');
+      } else {
+        navigate('/admin/dashboard');
       }
     } catch {
       message.error('Email hoặc mật khẩu không đúng. Vui lòng thử lại!');
@@ -114,7 +115,7 @@ export default function WebsiteLoginPage() {
         phone: regForm.phone,
         email: regForm.email,
         passwordHash: regForm.password,
-        roleId: 2,
+        roleId: 10,
       });
       message.success('Đăng ký thành công! Vui lòng đăng nhập để tiếp tục.');
       setMode('login');

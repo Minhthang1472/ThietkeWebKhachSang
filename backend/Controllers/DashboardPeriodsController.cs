@@ -8,7 +8,7 @@ namespace HotelManagementApi.Controllers;
 
 [Route("api/dashboard-periods")]
 [ApiController]
-// [Authorize] // Đã comment lại để bạn dễ test Swagger
+[Authorize] 
 public class DashboardPeriodsController : ControllerBase
 {
     private readonly IRoleDashboardPeriodService _dashboardService;

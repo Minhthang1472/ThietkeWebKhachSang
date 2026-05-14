@@ -32,7 +32,13 @@ const LoginPage = () => {
 
       setAuth(token, { name: realName, role: realRole });
       message.success('Đăng nhập thành công!');
-      navigate('/admin/dashboard');
+      
+      const roleLower = realRole.toLowerCase();
+      if (roleLower === 'khach hang' || roleLower === 'khách hàng' || roleLower === 'customer' || roleLower === 'guest') {
+        navigate('/');
+      } else {
+        navigate('/admin/dashboard');
+      }
 
     } catch (error) {
       console.error(error);

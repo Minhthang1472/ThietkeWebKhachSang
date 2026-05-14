@@ -24,12 +24,12 @@ const COLORS = {
 };
 
 const KpiCard = ({ title, value, suffix, icon, color, loading }) => (
-  <Card style={{ borderRadius: '16px', border: 'none', boxShadow: '0 4px 16px rgba(0,0,0,0.06)' }} bodyStyle={{ padding: '24px' }}>
+  <Card style={{ borderRadius: '16px', border: 'none', boxShadow: '0 4px 16px rgba(0,0,0,0.06)' }} styles={{ body: { padding: '24px' } }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
       <div style={{ flex: 1 }}>
         <Text type="secondary" style={{ fontSize: '13px', fontWeight: 500, display: 'block', marginBottom: '8px' }}>{title}</Text>
         {loading ? <Spin size="small" /> : (
-          <Statistic value={value} suffix={suffix} valueStyle={{ fontSize: '28px', fontWeight: 700, color: '#111827' }} />
+          <Statistic value={value} suffix={suffix} styles={{ content: { fontSize: '28px', fontWeight: 700, color: '#111827' } }} />
         )}
       </div>
       <div style={{ width: '52px', height: '52px', borderRadius: '14px', background: `${color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '22px', color, flexShrink: 0 }}>
@@ -187,32 +187,93 @@ const DashboardPage = () => {
       </div>
 
       {/* KHU VỰC BÁO CÁO BÀI TẬP (REAL API) */}
-      <Card style={{ marginBottom: 28, borderRadius: 16, border: '2px solid #1677ff', boxShadow: '0 4px 16px rgba(22,119,255,0.15)' }} title={<Title level={4} style={{ margin: 0, color: '#1677ff' }}>🎯 Dữ liệu Dashboard Thực Tế (Từ API theo yêu cầu)</Title>}>
-        {dashboardError && <div style={{color: 'red'}}>Lỗi tải dữ liệu: {dashboardError}. (Có thể chưa bật backend)</div>}
-        {!dashboardData && !dashboardError && <div>Đang tải dữ liệu từ API /api/dashboard-periods/current...</div>}
+      <Card 
+        style={{ marginBottom: 28, borderRadius: 16, border: 'none', boxShadow: '0 4px 16px rgba(0,0,0,0.06)' }} 
+        styles={{ header: { borderBottom: '1px solid #f1f5f9' }, body: { padding: 24 } }}
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ width: 4, height: 20, background: '#1677ff', borderRadius: 4 }}></div>
+            <Title level={4} style={{ margin: 0, color: '#0f172a', fontWeight: 700 }}>Dữ liệu Dashboard Thực Tế (Từ API)</Title>
+          </div>
+        }
+      >
+        {dashboardError && <div style={{color: '#ff4d4f', padding: 16, background: '#fff2f0', borderRadius: 8}}>{dashboardError}</div>}
+        {!dashboardData && !dashboardError && <div style={{padding: 24, textAlign: 'center'}}><Spin /></div>}
         {dashboardData && (
-          <Row gutter={[20, 20]}>
-            <Col span={8}>
-              <Card size="small" type="inner" title="Thông tin kỳ (Role + Period)">
-                <Text><strong>Role:</strong> {dashboardData.roleName}</Text><br/>
-                <Text><strong>Dashboard Code:</strong> {dashboardData.dashboardCode}</Text><br/>
-                <Text><strong>Kỳ báo cáo:</strong> {dashboardData.periodKey} ({dashboardData.periodType})</Text>
-              </Card>
+          <Row gutter={[24, 24]}>
+            <Col xs={24} lg={7}>
+              <div style={{ background: '#f8fafc', borderRadius: 16, padding: '24px', height: '100%', border: '1px solid #f1f5f9' }}>
+                <Text style={{ fontSize: 12, color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 20, display: 'block' }}>Thông Tin Kỳ Báo Cáo</Text>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  <div>
+                    <Text type="secondary" style={{ fontSize: 13, display: 'block', marginBottom: 4 }}>Mẫu báo cáo</Text>
+                    <Text strong style={{ fontSize: 16, color: '#0f172a' }}>{dashboardData.roleName}</Text>
+                  </div>
+                  <div>
+                    <Text type="secondary" style={{ fontSize: 13, display: 'block', marginBottom: 4 }}>Mã hệ thống</Text>
+                    <Tag color="blue" style={{ margin: 0, borderRadius: 6, fontWeight: 600, padding: '2px 8px' }}>{dashboardData.dashboardCode}</Tag>
+                  </div>
+                  <div>
+                    <Text type="secondary" style={{ fontSize: 13, display: 'block', marginBottom: 4 }}>Kỳ báo cáo</Text>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', background: '#e0e7ff', color: '#4338ca', padding: '4px 10px', borderRadius: 6, fontWeight: 600, fontSize: 14 }}>
+                      <CalendarOutlined style={{ marginRight: 6 }} />
+                      {dashboardData.periodKey} ({dashboardData.periodType})
+                    </div>
+                  </div>
+                </div>
+              </div>
             </Col>
-            <Col span={16}>
-              <Card size="small" type="inner" title="So sánh với tháng trước">
-                {Object.keys(dashboardData.comparison?.metrics || {}).map(key => {
-                   const metric = dashboardData.comparison.metrics[key];
-                   if (!metric) return null;
-                   const color = metric.trend === 'up' ? 'green' : (metric.trend === 'down' ? 'red' : 'gray');
-                   const icon = metric.trend === 'up' ? '📈' : (metric.trend === 'down' ? '📉' : '➖');
-                   return (
-                     <Tag key={key} color={color} style={{ fontSize: 14, padding: '4px 8px', marginBottom: 8 }}>
-                       {key}: {metric.current} {icon} ({metric.growthRate > 0 ? '+' : ''}{metric.growthRate}%)
-                     </Tag>
-                   );
-                })}
-              </Card>
+            <Col xs={24} lg={17}>
+              <div style={{ height: '100%' }}>
+                <Text style={{ fontSize: 12, color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 16, display: 'block' }}>Chỉ Số Tăng Trưởng (So Với Tháng Trước)</Text>
+                <Row gutter={[16, 16]}>
+                  {Object.keys(dashboardData.comparison?.metrics || {}).map(key => {
+                     const metric = dashboardData.comparison.metrics[key];
+                     if (!metric) return null;
+                     
+                     let formattedValue = metric.current;
+                     if (key.includes('Amount') || key.includes('Revenue')) {
+                        formattedValue = Number(metric.current).toLocaleString('vi-VN') + 'đ';
+                     } else if (key.includes('Rate')) {
+                        formattedValue = metric.current + '%';
+                     }
+                     
+                     const isUp = metric.trend === 'up';
+                     const isDown = metric.trend === 'down';
+                     const trendColor = isUp ? '#10b981' : (isDown ? '#ef4444' : '#94a3b8');
+                     const trendBg = isUp ? '#ecfdf5' : (isDown ? '#fef2f2' : '#f1f5f9');
+                     const trendIcon = isUp ? '↑' : (isDown ? '↓' : '−');
+                     
+                     const labels = {
+                        totalBookings: 'Tổng Đặt Phòng',
+                        totalRevenue: 'Doanh Thu',
+                        occupancyRate: 'Lấp đầy phòng',
+                        damageReports: 'Số BC hỏng hóc',
+                        damagedQuantityInPeriod: 'Lượng vật tư hỏng',
+                        penaltyAmount: 'Tổng tiền phạt',
+                        pendingPaymentAmount: 'Tiền chờ thu',
+                        newCustomers: 'Khách hàng mới',
+                        dirtyRooms: 'Số phòng bẩn'
+                     };
+                     
+                     const title = labels[key] || key;
+
+                     return (
+                       <Col xs={12} sm={8} key={key}>
+                         <div style={{ background: '#fff', padding: '16px', borderRadius: 12, border: '1px solid #e2e8f0', boxShadow: '0 2px 4px rgba(0,0,0,0.02)', transition: 'transform 0.2s', cursor: 'default' }} onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}>
+                           <Text style={{ fontSize: 13, color: '#64748b', display: 'block', marginBottom: 8, fontWeight: 500 }}>{title}</Text>
+                           <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+                             <Text strong style={{ fontSize: 20, color: '#0f172a', lineHeight: 1 }}>{formattedValue}</Text>
+                             <div style={{ background: trendBg, color: trendColor, padding: '2px 6px', borderRadius: 6, fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 2 }}>
+                               {trendIcon} {Math.abs(metric.growthRate)}%
+                             </div>
+                           </div>
+                         </div>
+                       </Col>
+                     );
+                  })}
+                </Row>
+              </div>
             </Col>
           </Row>
         )}
@@ -233,7 +294,7 @@ const DashboardPage = () => {
           <Col span={24}>
             <Card title={<Text strong style={{ fontSize: '15px' }}>📈 Doanh Thu & Booking Trong Tuần</Text>} style={{ borderRadius: '16px', border: 'none', boxShadow: '0 4px 16px rgba(0,0,0,0.06)' }} styles={{ body: { padding: '24px' } }}>
               <div style={{ width: '100%', height: 300 }}>
-                <ResponsiveContainer>
+                <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
@@ -261,16 +322,16 @@ const DashboardPage = () => {
 
       <Row gutter={[20, 20]} style={{ marginBottom: '28px' }}>
         <Col xs={24} lg={8}>
-          <Card title={<Text strong style={{ fontSize: '15px' }}>🏨 Tình Trạng Phòng</Text>} style={{ borderRadius: '16px', border: 'none', boxShadow: '0 4px 16px rgba(0,0,0,0.06)', height: '100%' }} bodyStyle={{ padding: '20px' }}>
+          <Card title={<Text strong style={{ fontSize: '15px' }}>🏨 Tình Trạng Phòng</Text>} style={{ borderRadius: '16px', border: 'none', boxShadow: '0 4px 16px rgba(0,0,0,0.06)', height: '100%' }} styles={{ body: { padding: '20px' } }}>
             {loading ? <Spin /> : (
-              <Space direction="vertical" style={{ width: '100%' }} size="large">
+              <Space orientation="vertical" style={{ width: '100%' }} size="large">
                 {roomStatusData.map((item) => (
                   <div key={item.label}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
                       <Space><div style={{ width: '10px', height: '10px', borderRadius: '50%', background: item.color }} /><Text style={{ fontWeight: 500 }}>{item.label}</Text></Space>
                       <Text strong style={{ color: item.color }}>{item.count} phòng</Text>
                     </div>
-                    <Progress percent={item.percent} showInfo={false} strokeColor={item.color} trailColor="#f3f4f6" strokeWidth={8} />
+                    <Progress percent={item.percent} showInfo={false} strokeColor={item.color} railColor="#f3f4f6" size={8} />
                   </div>
                 ))}
               </Space>
@@ -278,7 +339,7 @@ const DashboardPage = () => {
           </Card>
         </Col>
         <Col xs={24} lg={16}>
-          <Card title={<Text strong style={{ fontSize: '15px' }}>📋 Đặt Phòng Gần Đây</Text>} style={{ borderRadius: '16px', border: 'none', boxShadow: '0 4px 16px rgba(0,0,0,0.06)' }} bodyStyle={{ padding: 0 }}>
+          <Card title={<Text strong style={{ fontSize: '15px' }}>📋 Đặt Phòng Gần Đây</Text>} style={{ borderRadius: '16px', border: 'none', boxShadow: '0 4px 16px rgba(0,0,0,0.06)' }} styles={{ body: { padding: 0 } }}>
             <Table columns={bookingColumns} dataSource={recentBookings} rowKey="id" pagination={false} loading={loading} size="small" locale={{ emptyText: 'Chưa có booking nào trong hệ thống' }} />
           </Card>
         </Col>
